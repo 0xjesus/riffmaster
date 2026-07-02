@@ -1,0 +1,22 @@
+# deps
+node_modules/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+
+# builds
+dist/
+*.egg-info/
+
+# datos locales (audio, tabs, db) — nunca al repo
+data/
+
+# env / secretos
+.env
+.env.local
+
+# OS / editor
+.DS_Store
+*.log
