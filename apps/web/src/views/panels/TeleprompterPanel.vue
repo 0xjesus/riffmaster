@@ -16,7 +16,13 @@ const root = ref<HTMLElement>()
 const viewer = ref<InstanceType<typeof TabViewer>>()
 const playing = ref(false)
 const tick = ref(0)
+const transpose = ref(0)
 const announcer = ref<HTMLElement>()
+
+function changeTranspose(delta: number) {
+  transpose.value = Math.max(-6, Math.min(6, transpose.value + delta))
+  viewer.value?.setTranspose(transpose.value)
+}
 
 const sections = computed<LiveSection[]>(() => buildLiveSections(props.map, props.parsed))
 const currentIdx = computed(() => currentSectionIndex(sections.value, tick.value))
@@ -88,6 +94,25 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
             </span>
           </div>
         </div>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <button
+          class="h-8 w-8 rounded-lg bg-stage-700 text-lg font-black text-ink transition hover:bg-stage-600"
+          title="Bajar medio tono"
+          @click="changeTranspose(-1)"
+        >−</button>
+        <span
+          class="w-14 text-center text-xs font-black"
+          :class="transpose === 0 ? 'text-ink-dim' : 'text-riff-hot'"
+          :title="transpose === 0 ? 'Tono original' : 'Semitonos respecto al original'"
+        >
+          {{ transpose === 0 ? 'Tono' : (transpose > 0 ? '+' : '') + transpose + ' st' }}
+        </span>
+        <button
+          class="h-8 w-8 rounded-lg bg-stage-700 text-lg font-black text-ink transition hover:bg-stage-600"
+          title="Subir medio tono"
+          @click="changeTranspose(1)"
+        >+</button>
       </div>
       <Button
         :icon="playing ? 'pi pi-pause' : 'pi pi-play'"
