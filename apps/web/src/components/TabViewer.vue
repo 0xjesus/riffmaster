@@ -71,6 +71,7 @@ onMounted(async () => {
 
   api.scoreLoaded.on((score) => {
     barStartTicks = score.masterBars.map((mb) => mb.start)
+    captureOriginals(score)
     const names = score.tracks.map((t) => t.name || `Pista ${t.index + 1}`)
     tracks.value = names.map((name, index) => ({ index, name }))
     // Arrancar mostrando solo una pista (guitarra si la hay), no todas encimadas.
@@ -106,11 +107,7 @@ onMounted(async () => {
     )
   })
 
-  api.renderFinished.on(() => {
-    ready.value = true
-    // el MIDI se regenera al renderizar y resetea la transposición → reaplicarla
-    if (currentTranspose !== 0) applyPlayerTranspose(currentTranspose)
-  })
+  api.renderFinished.on(() => (ready.value = true))
   api.playerPositionChanged.on((e) =>
     emit('position', {
       tick: e.currentTick,
@@ -178,44 +175,62 @@ function setTrack(index: number) {
     emit('tuning', readTuning(track))
   }
 }
-let currentTranspose = 0
+// Respaldos para transponer relativo al original (no acumular)
+let origTunings: number[][][] = [] // [track][staff][string]
+let noteBackup: { note: alphaTab.model.Note; fret: number }[] = []
 
-/** Aplica la transposición al sintetizador en vivo (todas las pistas, no percusión). */
-function applyPlayerTranspose(semitones: number) {
-  const map = new Map<number, number>()
-  for (let ch = 0; ch < 16; ch++) map.set(ch, semitones)
-  const player = api?.player
-  // eslint-disable-next-line no-console
-  console.log('[RiffMaster] transponer', semitones, 'st · player listo:', !!player)
-  if (!player) return
-  try {
-    player.applyTranspositionPitches(map)
-  } catch (e) {
-    // eslint-disable-next-line no-console
-    console.error('[RiffMaster] applyTranspositionPitches falló:', e)
-  }
+function captureOriginals(score: alphaTab.model.Score) {
+  origTunings = score.tracks.map((t) => t.staves.map((s) => [...(s.stringTuning?.tunings ?? [])]))
+  noteBackup = []
+  for (const t of score.tracks)
+    for (const s of t.staves)
+      for (const bar of s.bars)
+        for (const voice of bar.voices)
+          for (const beat of voice.beats)
+            for (const note of beat.notes) noteBackup.push({ note, fret: note.fret })
+}
+
+function restoreOriginals() {
+  if (!api?.score) return
+  api.score.tracks.forEach((t, ti) =>
+    t.staves.forEach((s, si) => {
+      if (s.stringTuning && origTunings[ti]?.[si]) s.stringTuning.tunings = [...origTunings[ti][si]]
+    }),
+  )
+  for (const { note, fret } of noteBackup) note.fret = fret
 }
 
 /**
- * Transpone N semitonos (±).
- * @param moveFrets true = mueve también los trastes de la tab (baja tono y pisadas);
- *   false = deja las pisadas igual y solo baja el sonido (como afinar más grave).
- *
- * Clave: en modo "solo sonido" NO renderizamos, porque render() recarga el MIDI,
- * resetea la transposición del sintetizador y corta el audio si está sonando.
- * El audio siempre lo maneja el sintetizador en vivo (aplyPlayerTranspose).
+ * Transpone N semitonos (±) modificando las NOTAS REALES de la tab y regenerando
+ * el MIDI (loadMidiForScore) — así la reproducción suena de verdad transpuesta.
+ * @param moveFrets true = mueve los trastes (mismo afinado); false = baja la
+ *   afinación de las cuerdas (mismos trastes, suena más grave = afinar abajo).
  */
 function setTranspose(semitones: number, moveFrets: boolean) {
   if (!api?.score) return
-  currentTranspose = semitones
-  const desiredVisual = moveFrets ? semitones : 0
-  const currentVisual = api.settings.notation.transpositionPitches?.[0] ?? 0
-  if (currentVisual !== desiredVisual) {
-    api.settings.notation.transpositionPitches = new Array(api.score.tracks.length).fill(desiredVisual)
-    api.updateSettings()
-    api.render() // renderFinished reaplicará la transposición de audio
+  restoreOriginals()
+
+  if (semitones !== 0) {
+    if (moveFrets) {
+      // mover trastes: cambia el traste de cada nota; si queda <0 sube una octava
+      for (const { note, fret } of noteBackup) {
+        let f = fret + semitones
+        while (f < 0) f += 12
+        note.fret = f
+      }
+    } else {
+      // solo sonido: baja/sube la afinación de todas las cuerdas
+      api.score.tracks.forEach((t, ti) =>
+        t.staves.forEach((s, si) => {
+          if (s.stringTuning && origTunings[ti]?.[si])
+            s.stringTuning.tunings = origTunings[ti][si].map((v) => v + semitones)
+        }),
+      )
+    }
   }
-  applyPlayerTranspose(semitones)
+
+  api.loadMidiForScore() // regenera el MIDI con las notas transpuestas → suena
+  api.render()
 }
 function onSelectTrack(e: Event) {
   setTrack(Number((e.target as HTMLSelectElement).value))
