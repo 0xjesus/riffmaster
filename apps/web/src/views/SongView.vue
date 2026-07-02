@@ -85,8 +85,20 @@ const modes = [
     <header class="mb-4 flex flex-wrap items-center gap-4">
       <RouterLink to="/" class="text-ink-dim hover:text-ink"><i class="pi pi-arrow-left" /></RouterLink>
       <div class="min-w-0">
-        <h1 class="truncate text-2xl font-black tracking-tight">{{ song.title }}</h1>
-        <p class="truncate text-sm text-ink-dim">{{ song.artist }}</p>
+        <div class="flex items-center gap-2">
+          <h1 class="truncate text-2xl font-black tracking-tight">{{ song.title }}</h1>
+          <span
+            v-if="parsed?.keyRoot"
+            class="shrink-0 rounded-lg bg-riff/20 px-2 py-0.5 text-sm font-black text-riff-hot ring-1 ring-riff/40"
+            :title="parsed.tuningName || 'Tono base (cuerda más grave)'"
+          >
+            🎸 {{ parsed.keyRoot }}
+          </span>
+        </div>
+        <p class="truncate text-sm text-ink-dim">
+          {{ song.artist }}
+          <span v-if="parsed?.tuningName" class="ml-1 text-ink-dim/70">· {{ parsed.tuningName }}</span>
+        </p>
       </div>
 
       <div class="ml-auto flex flex-wrap items-center gap-2">

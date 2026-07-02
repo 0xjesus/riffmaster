@@ -184,7 +184,16 @@ let currentTranspose = 0
 function applyPlayerTranspose(semitones: number) {
   const map = new Map<number, number>()
   for (let ch = 0; ch < 16; ch++) map.set(ch, semitones)
-  api?.player?.applyTranspositionPitches(map)
+  const player = api?.player
+  // eslint-disable-next-line no-console
+  console.log('[RiffMaster] transponer', semitones, 'st · player listo:', !!player)
+  if (!player) return
+  try {
+    player.applyTranspositionPitches(map)
+  } catch (e) {
+    // eslint-disable-next-line no-console
+    console.error('[RiffMaster] applyTranspositionPitches falló:', e)
+  }
 }
 
 /**
