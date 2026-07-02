@@ -180,12 +180,9 @@ function setTranspose(semitones: number) {
   const n = api.score.tracks.length
   api.settings.notation.transpositionPitches = new Array(n).fill(semitones)
   api.updateSettings()
-  // regenerar el MIDI para que la REPRODUCCIÓN también se transponga
+  // regenerar el MIDI: esto ya transpone la REPRODUCCIÓN. NO usar además
+  // applyTranspositionPitches en el player o se transpone doble (y en grave enmudece).
   api.loadMidiForScore()
-  // y reaplicar en el sintetizador por si ya hay MIDI cargado (efecto inmediato)
-  const map = new Map<number, number>()
-  for (let ch = 0; ch < 16; ch++) map.set(ch, semitones)
-  api.player?.applyTranspositionPitches(map)
   api.render()
 }
 function onSelectTrack(e: Event) {
