@@ -1,4 +1,4 @@
-import type { Health, Job, ReviewEntry, Song, SongMap, TabStructure } from './types'
+import type { Health, Job, MasteryMap, ReviewEntry, Song, SongMap, TabStructure } from './types'
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const resp = await fetch(path, init)
@@ -33,6 +33,7 @@ export const api = {
     return request<{ ok: boolean }>(`/api/songs/${id}/tab`, { method: 'POST', body: form })
   },
 
+  findTab: (id: string) => request<{ job_id: string }>(`/api/songs/${id}/find-tab`, { method: 'POST' }),
   makeStems: (id: string) => request<{ job_id: string }>(`/api/songs/${id}/stems`, { method: 'POST' }),
   makeTranscription: (id: string) =>
     request<{ job_id: string }>(`/api/songs/${id}/transcribe`, { method: 'POST' }),
@@ -48,6 +49,7 @@ export const api = {
   getJob: (id: string) => request<Job>(`/api/jobs/${id}`),
 
   reviewToday: () => request<ReviewEntry[]>('/api/review/today'),
+  mastery: (songId: string) => request<MasteryMap>(`/api/review/mastery/${songId}`),
   rateSection: (song_id: string, section_id: string, rating: number) =>
     request<{ due_date: string; interval_days: number; ease: number }>('/api/review/rate', {
       method: 'POST',

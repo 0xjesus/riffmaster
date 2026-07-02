@@ -10,6 +10,33 @@ from ..services import srs
 router = APIRouter(prefix="/api/review", tags=["review"])
 
 
+@router.get("/mastery/{song_id}")
+def song_mastery(song_id: str) -> dict:
+    """Fuerza de memoria (0-1) por sección de una canción, para pintar el mapa.
+
+    Se deriva de reps y la última calificación: más repasos exitosos = más dominada.
+    """
+    with db.connect() as conn:
+        rows = conn.execute(
+            "SELECT section_id, reps, ease, last_rating, due_date FROM review_state WHERE song_id = ?",
+            (song_id,),
+        ).fetchall()
+    today = date.today().isoformat()
+    out: dict[str, dict] = {}
+    for r in rows:
+        # 0 reps = nueva; crece con reps, penalizada si la última fue mala
+        base = min(1.0, r["reps"] / 5.0)
+        if r["last_rating"] is not None and r["last_rating"] <= 1:
+            base *= 0.4
+        out[r["section_id"]] = {
+            "strength": round(base, 2),
+            "reps": r["reps"],
+            "due": r["due_date"],
+            "due_now": r["due_date"] <= today,
+        }
+    return out
+
+
 @router.get("/today")
 def today_queue() -> list[dict]:
     """Secciones vencidas hoy, con su canción y (si hay) preguntas de quiz."""

@@ -5,7 +5,7 @@ from fastapi import APIRouter, HTTPException, UploadFile
 from pydantic import BaseModel
 
 from .. import config, db, jobs
-from ..services import stems, transcribe, youtube
+from ..services import stems, tabfinder, transcribe, youtube
 
 router = APIRouter(prefix="/api/songs", tags=["songs"])
 
@@ -79,7 +79,9 @@ def create_song(body: SongCreate) -> dict:
         song_id, "download",
         lambda jid: youtube.download_audio(song_id, body.youtube_url, jid),
     )
-    return {**_song_or_404(song_id), "job_id": job_id}
+    # en paralelo, intentar conseguir la tab automáticamente (no bloquea el audio)
+    tab_job = jobs.create_job(song_id, "findtab", lambda jid: tabfinder.fetch_and_store(song_id, jid))
+    return {**_song_or_404(song_id), "job_id": job_id, "tab_job_id": tab_job}
 
 
 @router.delete("/{song_id}")
@@ -113,6 +115,13 @@ async def upload_tab(song_id: str, file: UploadFile) -> dict:
             (song_id, str(dest)),
         )
     return {"ok": True, "kind": "tab"}
+
+
+@router.post("/{song_id}/find-tab")
+def find_tab_now(song_id: str) -> dict:
+    _song_or_404(song_id)
+    job_id = jobs.create_job(song_id, "findtab", lambda jid: tabfinder.fetch_and_store(song_id, jid))
+    return {"job_id": job_id}
 
 
 @router.post("/{song_id}/stems")

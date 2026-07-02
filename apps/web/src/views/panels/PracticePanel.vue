@@ -20,9 +20,39 @@ const metronome = ref(false)
 const countIn = ref(true)
 const loopSection = ref<LiveSection | null>(null)
 
+// Modo Cadena: aprende sección 1, luego 1→2, luego 1→2→3… (encadenado)
+const chainOn = ref(false)
+const chainLen = ref(1)
+
 const sections = computed(() => buildLiveSections(props.map, props.parsed))
 const currentIdx = computed(() => currentSectionIndex(sections.value, tick.value))
 const hasTab = computed(() => props.song.assets.includes('tab'))
+const chainDone = computed(() => chainLen.value >= sections.value.length)
+
+function startChain() {
+  chainOn.value = true
+  chainLen.value = 1
+  loopSection.value = null
+  applyChain()
+}
+function stopChain() {
+  chainOn.value = false
+  viewer.value?.clearLoop()
+}
+function applyChain() {
+  const first = sections.value[0]
+  const last = sections.value[chainLen.value - 1]
+  if (first && last) viewer.value?.setLoop(first.startBar, last.endBar)
+}
+function chainNext() {
+  if (chainDone.value) return
+  chainLen.value++
+  applyChain()
+}
+function chainRepeat() {
+  chainLen.value = Math.max(1, chainLen.value - 1)
+  applyChain()
+}
 
 const jamTracks = computed(() =>
   [
@@ -120,9 +150,55 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
         1-2-3-4 Count-in
       </button>
 
+      <button
+        v-if="sections.length > 1"
+        class="ml-auto rounded-lg px-3 py-1.5 text-xs font-black transition"
+        :class="chainOn ? 'bg-ai text-stage-950 ai-glow' : 'bg-stage-600 text-ai'"
+        @click="chainOn ? stopChain() : startChain()"
+      >
+        🔗 Modo Cadena {{ chainOn ? 'ON' : '' }}
+      </button>
     </div>
 
-    <div v-if="sections.length > 1" class="flex flex-wrap gap-1.5">
+    <!-- Panel del Modo Cadena: memoriza el ORDEN encadenando secciones -->
+    <div
+      v-if="chainOn"
+      class="flex flex-wrap items-center gap-3 rounded-xl border border-ai/40 bg-ai/5 p-4"
+    >
+      <div class="flex-1">
+        <p class="text-sm font-black text-ai">
+          🔗 Encadenado: tocando de <b>{{ sections[0]?.name }}</b> hasta
+          <b>{{ sections[chainLen - 1]?.name }}</b>
+          <span class="text-ink-dim">({{ chainLen }}/{{ sections.length }} secciones)</span>
+        </p>
+        <p class="mt-0.5 text-xs text-ink-dim">
+          Toca la cadena completa de memoria en loop. Cuando te salga limpia, agrega la siguiente.
+          Así grabas el <b>orden y las transiciones</b>, no solo las partes sueltas.
+        </p>
+        <div class="mt-2 flex gap-1">
+          <span
+            v-for="(s, i) in sections"
+            :key="s.id"
+            class="h-2 flex-1 rounded-full transition"
+            :style="{ background: i < chainLen ? s.color : '#2a2a3d' }"
+          />
+        </div>
+      </div>
+      <div class="flex gap-2">
+        <Button label="↺ Repetir" size="small" severity="secondary" @click="applyChain" />
+        <Button v-if="chainLen > 1" icon="pi pi-minus" size="small" severity="secondary" @click="chainRepeat" />
+        <Button
+          v-if="!chainDone"
+          label="✓ Me salió, +1"
+          size="small"
+          class="!bg-ai !text-stage-950"
+          @click="chainNext"
+        />
+        <span v-else class="rounded-lg bg-ai/20 px-3 py-1.5 text-sm font-black text-ai">🏆 ¡Canción completa!</span>
+      </div>
+    </div>
+
+    <div v-if="sections.length > 1 && !chainOn" class="flex flex-wrap gap-1.5">
       <button
         v-for="(s, i) in sections"
         :key="s.id"

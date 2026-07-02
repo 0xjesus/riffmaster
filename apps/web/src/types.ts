@@ -10,7 +10,17 @@ export interface Song {
   assets: string[]
   has_map: boolean
   job_id?: string
+  tab_job_id?: string
 }
+
+export interface SectionMastery {
+  strength: number
+  reps: number
+  due: string
+  due_now: boolean
+}
+
+export type MasteryMap = Record<string, SectionMastery>
 
 export interface Job {
   id: string

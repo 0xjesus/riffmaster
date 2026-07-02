@@ -3,14 +3,18 @@
 // El ancho de cada bloque es proporcional a compases × repeticiones.
 import { computed, onMounted, ref } from 'vue'
 import gsap from 'gsap'
-import type { SongSection } from '../types'
+import type { MasteryMap, SongSection } from '../types'
 
 const props = defineProps<{
   sections: SongSection[]
   currentId?: string | null
   animateIn?: boolean
+  mastery?: MasteryMap
 }>()
 const emit = defineEmits<{ select: [section: SongSection] }>()
+
+const strengthOf = (id: string) => props.mastery?.[id]?.strength ?? 0
+const dueNow = (id: string) => props.mastery?.[id]?.due_now ?? false
 
 const root = ref<HTMLElement>()
 const totalBars = computed(() =>
@@ -55,6 +59,17 @@ onMounted(() => {
         >
           ×{{ s.repeats }}
         </span>
+        <!-- barra de dominio (fuerza de memoria) -->
+        <span
+          v-if="mastery"
+          class="absolute bottom-0 left-0 h-1.5 bg-white/80"
+          :style="{ width: strengthOf(s.id) * 100 + '%' }"
+        />
+        <span
+          v-if="mastery && dueNow(s.id)"
+          class="absolute left-1 top-0.5 text-[10px]"
+          title="Toca repasar esta sección"
+        >⏰</span>
       </button>
     </div>
     <div class="mt-1 flex w-full gap-0.5">

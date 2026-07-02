@@ -1,11 +1,11 @@
 <script setup lang="ts">
 // Modo Estudiar: mapa de la canción + mnemotecnias + avisos + quiz.
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import Button from 'primevue/button'
 import { api } from '../../api'
 import AiThinking from '../../components/AiThinking.vue'
 import SongMapTimeline from '../../components/SongMapTimeline.vue'
-import type { QuizItem, Song, SongMap, SongSection } from '../../types'
+import type { MasteryMap, QuizItem, Song, SongMap, SongSection } from '../../types'
 
 const props = defineProps<{
   song: Song
@@ -16,6 +16,21 @@ const props = defineProps<{
 defineEmits<{ analyze: [] }>()
 
 const selected = ref<SongSection | null>(null)
+const mastery = ref<MasteryMap>({})
+
+async function loadMastery() {
+  mastery.value = await api.mastery(props.song.id).catch(() => ({}))
+}
+onMounted(loadMastery)
+watch(() => props.map, loadMastery)
+
+// Sección más floja (para el atajo "practica tu punto débil")
+const weakest = computed<SongSection | null>(() => {
+  if (!props.map?.sections.length) return null
+  return [...props.map.sections].sort(
+    (a, b) => (mastery.value[a.id]?.strength ?? 0) - (mastery.value[b.id]?.strength ?? 0),
+  )[0]
+})
 
 // Quiz
 const quizOn = ref(false)
@@ -71,9 +86,30 @@ async function pick(option: string) {
         <SongMapTimeline
           :sections="map.sections"
           :current-id="selected?.id"
+          :mastery="mastery"
           animate-in
           @select="(s) => (selected = selected?.id === s.id ? null : s)"
         />
+        <div class="mt-2 flex items-center gap-4 text-[11px] text-ink-dim">
+          <span class="flex items-center gap-1">
+            <span class="inline-block h-1.5 w-6 bg-white/80" /> barra = qué tan dominada la tienes
+          </span>
+          <span>⏰ = toca repasar</span>
+        </div>
+      </section>
+
+      <section
+        v-if="weakest && (mastery[weakest.id]?.strength ?? 0) < 0.6"
+        class="mb-6 flex items-center gap-3 rounded-xl border border-riff/40 bg-riff/5 p-4"
+      >
+        <span class="text-2xl">🎯</span>
+        <div class="text-sm">
+          <span class="font-bold">Tu punto débil ahora: </span>
+          <span class="font-black text-riff-hot">{{ weakest.name }}</span>
+          <span class="text-ink-dim">
+            — machácala en modo <b>Práctica</b> (ponla en loop) y contéstala en el quiz para subirla.
+          </span>
+        </div>
       </section>
 
       <section v-if="map.warnings.length" class="mb-6 rounded-xl border border-yellow-600/40 bg-yellow-500/5 p-4">
