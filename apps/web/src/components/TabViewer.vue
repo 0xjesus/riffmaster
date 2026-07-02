@@ -19,9 +19,19 @@ const host = ref<HTMLElement>()
 const scroller = ref<HTMLElement>()
 const ready = ref(false)
 const error = ref('')
+const tracks = ref<{ index: number; name: string }[]>([])
+const activeTrack = ref(0)
 
 let api: alphaTab.AlphaTabApi | undefined
 let barStartTicks: number[] = []
+
+// Elige la pista de guitarra más probable (o la primera) para no encimar
+// todos los instrumentos al abrir.
+function pickDefaultTrack(names: string[]): number {
+  const kw = ['guitar', 'guitarra', 'distortion', 'lead', 'rhythm', 'daron', 'overdrive']
+  const found = names.findIndex((n) => kw.some((k) => n.toLowerCase().includes(k)))
+  return found >= 0 ? found : 0
+}
 
 onMounted(async () => {
   api = new alphaTab.AlphaTabApi(host.value!, {
@@ -49,6 +59,12 @@ onMounted(async () => {
 
   api.scoreLoaded.on((score) => {
     barStartTicks = score.masterBars.map((mb) => mb.start)
+    const names = score.tracks.map((t) => t.name || `Pista ${t.index + 1}`)
+    tracks.value = names.map((name, index) => ({ index, name }))
+    // Arrancar mostrando solo una pista (guitarra si la hay), no todas encimadas.
+    activeTrack.value = pickDefaultTrack(names)
+    const def = score.tracks[activeTrack.value]
+    if (def) api!.renderTracks([def])
     const markers: TabStructure['markers'] = []
     const timeSignatures: TabStructure['timeSignatures'] = []
     let prevSig = ''
@@ -137,7 +153,13 @@ function seekToBar(bar: number) {
 function setTrack(index: number) {
   if (!api?.score) return
   const track = api.score.tracks[index]
-  if (track) api.renderTracks([track])
+  if (track) {
+    activeTrack.value = index
+    api.renderTracks([track])
+  }
+}
+function onSelectTrack(e: Event) {
+  setTrack(Number((e.target as HTMLSelectElement).value))
 }
 
 defineExpose({
@@ -162,6 +184,22 @@ defineExpose({
       <i class="pi pi-spin pi-spinner mr-2" /> Renderizando tablatura…
     </div>
     <div v-if="error" class="p-4 text-sm text-red-400">⚠️ alphaTab: {{ error }}</div>
+
+    <div
+      v-if="tracks.length > 1"
+      class="absolute right-3 top-3 z-20 flex items-center gap-2 rounded-lg border border-stage-600 bg-stage-900/90 px-2.5 py-1.5 backdrop-blur"
+    >
+      <i class="pi pi-headphones text-xs text-riff-hot" />
+      <span class="text-[11px] font-bold text-ink-dim">Instrumento</span>
+      <select
+        :value="activeTrack"
+        class="max-w-52 truncate rounded bg-stage-700 px-2 py-1 text-xs font-semibold text-ink outline-none"
+        @change="onSelectTrack"
+      >
+        <option v-for="t in tracks" :key="t.index" :value="t.index">{{ t.name }}</option>
+      </select>
+    </div>
+
     <div ref="scroller" class="h-full w-full overflow-y-auto rounded-xl bg-[#0f0f18]">
       <div ref="host" />
     </div>

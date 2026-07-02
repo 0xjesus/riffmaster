@@ -4,7 +4,6 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import Button from 'primevue/button'
 import Slider from 'primevue/slider'
-import Select from 'primevue/select'
 import TabViewer from '../../components/TabViewer.vue'
 import { assetUrl } from '../../api'
 import { buildLiveSections, currentSectionIndex, type LiveSection } from '../../lib/sections'
@@ -20,14 +19,10 @@ const speed = ref(100)
 const metronome = ref(false)
 const countIn = ref(true)
 const loopSection = ref<LiveSection | null>(null)
-const trackIndex = ref(0)
 
 const sections = computed(() => buildLiveSections(props.map, props.parsed))
 const currentIdx = computed(() => currentSectionIndex(sections.value, tick.value))
 const hasTab = computed(() => props.song.assets.includes('tab'))
-const tracks = computed(
-  () => props.parsed?.structure.tracks.map((name, i) => ({ name, i })) ?? [],
-)
 
 const jamTracks = computed(() =>
   [
@@ -125,16 +120,6 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
         1-2-3-4 Count-in
       </button>
 
-      <Select
-        v-if="tracks.length > 1"
-        :model-value="trackIndex"
-        :options="tracks"
-        option-label="name"
-        option-value="i"
-        size="small"
-        class="w-44"
-        @update:model-value="(v: number) => { trackIndex = v; viewer?.setTrack(v) }"
-      />
     </div>
 
     <div v-if="sections.length > 1" class="flex flex-wrap gap-1.5">
