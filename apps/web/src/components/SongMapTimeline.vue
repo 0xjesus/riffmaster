@@ -4,6 +4,7 @@
 import { computed, onMounted, ref } from 'vue'
 import gsap from 'gsap'
 import type { MasteryMap, SongSection } from '../types'
+import { sectionColor } from '../lib/colors'
 
 const props = defineProps<{
   sections: SongSection[]
@@ -15,6 +16,7 @@ const emit = defineEmits<{ select: [section: SongSection] }>()
 
 const strengthOf = (id: string) => props.mastery?.[id]?.strength ?? 0
 const dueNow = (id: string) => props.mastery?.[id]?.due_now ?? false
+const colorOf = (s: SongSection, i: number) => sectionColor(s.name, i)
 
 const root = ref<HTMLElement>()
 const totalBars = computed(() =>
@@ -40,16 +42,17 @@ onMounted(() => {
   <div ref="root" class="w-full">
     <div class="flex h-16 w-full gap-0.5 overflow-hidden rounded-xl">
       <button
-        v-for="s in sections"
+        v-for="(s, i) in sections"
         :key="s.id"
         class="map-block group relative h-full min-w-6 cursor-pointer transition-all duration-200"
-        :style="{ width: widthPct(s) + '%', background: s.color }"
-        :class="currentId === s.id ? 'ring-2 ring-white brightness-125 riff-glow' : 'hover:brightness-125'"
+        :style="{ width: widthPct(s) + '%', background: colorOf(s, i).bg }"
+        :class="currentId === s.id ? 'z-10 ring-2 ring-white active-pulse' : 'opacity-90 hover:opacity-100'"
         :title="`${s.name} — ${s.bars} compases × ${s.repeats} (${s.timeSignature})`"
         @click="emit('select', s)"
       >
         <span
-          class="absolute inset-0 flex items-center justify-center overflow-hidden px-1 text-[11px] font-bold text-white/90 drop-shadow"
+          class="absolute inset-0 flex items-center justify-center overflow-hidden px-1 text-[11px] font-bold drop-shadow"
+          :style="{ color: colorOf(s, i).text }"
         >
           {{ s.name }}
         </span>
@@ -84,3 +87,21 @@ onMounted(() => {
     </div>
   </div>
 </template>
+
+<style scoped>
+/* Sección que suena ahora: pulso de brillo + glow, imposible de perder de vista */
+.active-pulse {
+  animation: activePulse 1.1s ease-in-out infinite;
+}
+@keyframes activePulse {
+  0%,
+  100% {
+    filter: brightness(1.15);
+    box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.5);
+  }
+  50% {
+    filter: brightness(1.5);
+    box-shadow: 0 0 18px 3px rgba(255, 255, 255, 0.35);
+  }
+}
+</style>

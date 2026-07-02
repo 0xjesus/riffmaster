@@ -14,6 +14,7 @@ const emit = defineEmits<{
   position: [pos: { tick: number; endTick: number; timeMs: number; endTimeMs: number }]
   playing: [isPlaying: boolean]
   tuning: [info: TuningInfo]
+  tracks: [list: { index: number; name: string }[], active: number]
 }>()
 
 // Afinación de una pista (de grave a agudo) → nombre + notas legibles.
@@ -81,6 +82,7 @@ onMounted(async () => {
       api!.renderTracks([def])
       emit('tuning', readTuning(def))
     }
+    emit('tracks', tracks.value, activeTrack.value)
     const markers: TabStructure['markers'] = []
     const timeSignatures: TabStructure['timeSignatures'] = []
     let prevSig = ''
@@ -173,6 +175,7 @@ function setTrack(index: number) {
     activeTrack.value = index
     api.renderTracks([track])
     emit('tuning', readTuning(track))
+    emit('tracks', tracks.value, activeTrack.value)
   }
 }
 // Respaldos para transponer relativo al original (no acumular)
@@ -232,9 +235,6 @@ function setTranspose(semitones: number, moveFrets: boolean) {
   api.loadMidiForScore() // regenera el MIDI con las notas transpuestas → suena
   api.render()
 }
-function onSelectTrack(e: Event) {
-  setTrack(Number((e.target as HTMLSelectElement).value))
-}
 
 defineExpose({
   playPause,
@@ -259,21 +259,6 @@ defineExpose({
       <i class="pi pi-spin pi-spinner mr-2" /> Renderizando tablatura…
     </div>
     <div v-if="error" class="p-4 text-sm text-red-400">⚠️ alphaTab: {{ error }}</div>
-
-    <div
-      v-if="tracks.length > 1"
-      class="absolute right-3 top-3 z-20 flex items-center gap-2 rounded-lg border border-stage-600 bg-stage-900/90 px-2.5 py-1.5 backdrop-blur"
-    >
-      <i class="pi pi-headphones text-xs text-riff-hot" />
-      <span class="text-[11px] font-bold text-ink-dim">Instrumento</span>
-      <select
-        :value="activeTrack"
-        class="max-w-52 truncate rounded bg-stage-700 px-2 py-1 text-xs font-semibold text-ink outline-none"
-        @change="onSelectTrack"
-      >
-        <option v-for="t in tracks" :key="t.index" :value="t.index">{{ t.name }}</option>
-      </select>
-    </div>
 
     <div ref="scroller" class="h-full w-full overflow-y-auto rounded-xl bg-[#0f0f18]">
       <div ref="host" />

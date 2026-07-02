@@ -5,6 +5,7 @@ import Button from 'primevue/button'
 import { api } from '../../api'
 import AiThinking from '../../components/AiThinking.vue'
 import SongMapTimeline from '../../components/SongMapTimeline.vue'
+import { sectionColor } from '../../lib/colors'
 import type { MasteryMap, QuizItem, Song, SongMap, SongSection } from '../../types'
 
 const props = defineProps<{
@@ -135,7 +136,7 @@ function nextQuestion() {
           @click="selected = selected?.id === s.id ? null : s"
         >
           <div class="mb-1 flex items-center gap-2">
-            <span class="h-3 w-3 rounded-full" :style="{ background: s.color }" />
+            <span class="h-3 w-3 rounded-full" :style="{ background: sectionColor(s.name).bg }" />
             <span class="font-black">{{ s.name }}</span>
             <span class="text-xs text-ink-dim">
               compás {{ s.startBar }} · {{ s.bars }}c ×{{ s.repeats }} · {{ s.timeSignature }}

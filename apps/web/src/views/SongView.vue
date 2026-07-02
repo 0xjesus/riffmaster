@@ -8,8 +8,7 @@ import { loadTabStructure, type ParsedTab } from '../lib/structure'
 import type { Song, SongMap } from '../types'
 import { useSongsStore } from '../stores/songs'
 import StudyPanel from './panels/StudyPanel.vue'
-import TeleprompterPanel from './panels/TeleprompterPanel.vue'
-import PracticePanel from './panels/PracticePanel.vue'
+import PlayPanel from './panels/PlayPanel.vue'
 
 const route = useRoute()
 const toast = useToast()
@@ -19,7 +18,7 @@ const songId = route.params.id as string
 const song = ref<Song | null>(null)
 const map = ref<SongMap | null>(null)
 const parsed = ref<ParsedTab | null>(null)
-const mode = ref<'study' | 'teleprompter' | 'practice'>('study')
+const mode = ref<'study' | 'play'>('play')
 const analyzing = ref(false)
 const busyJob = ref('')
 
@@ -74,9 +73,8 @@ async function runJob(kind: 'stems' | 'transcribe') {
 }
 
 const modes = [
+  { key: 'play' as const, icon: 'pi-play-circle', label: 'Tocar' },
   { key: 'study' as const, icon: 'pi-book', label: 'Estudiar' },
-  { key: 'teleprompter' as const, icon: 'pi-play-circle', label: 'Teleprompter' },
-  { key: 'practice' as const, icon: 'pi-refresh', label: 'Práctica' },
 ]
 </script>
 
@@ -149,8 +147,7 @@ const modes = [
         :has-tab="hasTab"
         @analyze="analyze"
       />
-      <TeleprompterPanel v-else-if="mode === 'teleprompter'" :song="song" :map="map" :parsed="parsed" />
-      <PracticePanel v-else :song="song" :map="map" :parsed="parsed" />
+      <PlayPanel v-else :song="song" :map="map" :parsed="parsed" />
     </div>
   </div>
 </template>
