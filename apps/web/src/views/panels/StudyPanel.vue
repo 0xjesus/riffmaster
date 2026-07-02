@@ -54,10 +54,11 @@ async function pick(option: string) {
   if (currentQ.value.sectionId) {
     api.rateSection(props.song.id, currentQ.value.sectionId, correct ? 2 : 0).catch(() => {})
   }
-  setTimeout(() => {
-    picked.value = null
-    quizIndex.value++
-  }, 1200)
+}
+
+function nextQuestion() {
+  picked.value = null
+  quizIndex.value++
 }
 </script>
 
@@ -177,17 +178,54 @@ async function pick(option: string) {
               {{ o }}
             </button>
           </div>
-          <p class="text-xs text-ink-dim">Pregunta {{ quizIndex + 1 }} / {{ map.quiz.length }} — tus aciertos alimentan el Repaso del día</p>
+
+          <!-- Explicación tras responder -->
+          <Transition name="fade">
+            <div
+              v-if="picked !== null"
+              class="rounded-lg border p-4"
+              :class="picked === currentQ.answer
+                ? 'border-green-500/50 bg-green-500/10'
+                : 'border-red-500/50 bg-red-500/10'"
+            >
+              <p class="mb-1 text-sm font-black">
+                {{ picked === currentQ.answer ? '✅ ¡Correcto!' : `❌ Era: ${currentQ.answer}` }}
+              </p>
+              <p class="text-sm text-ink">
+                {{ currentQ.explanation || 'La respuesta correcta es ' + currentQ.answer + '.' }}
+              </p>
+            </div>
+          </Transition>
+
+          <div class="flex items-center justify-between">
+            <p class="text-xs text-ink-dim">Pregunta {{ quizIndex + 1 }} / {{ map.quiz.length }}</p>
+            <Button
+              v-if="picked !== null"
+              :label="quizIndex + 1 < map.quiz.length ? 'Siguiente →' : 'Ver resultado →'"
+              size="small"
+              @click="nextQuestion"
+            />
+          </div>
         </div>
 
         <div v-else class="text-center">
           <p class="mb-2 text-2xl font-black">
             {{ score.wrong === 0 ? '🏆 ¡Perfecto!' : `Resultado: ${score.right}/${map.quiz.length}` }}
           </p>
-          <p class="mb-4 text-sm text-ink-dim">Las secciones falladas se agendaron para repaso hoy mismo.</p>
+          <p class="mb-4 text-sm text-ink-dim">Repite el quiz hasta que te salga limpio — así se graba.</p>
           <Button label="Repetir quiz" severity="secondary" @click="startQuiz" />
         </div>
       </section>
     </template>
   </div>
 </template>
+
+<style scoped>
+.fade-enter-active {
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+.fade-enter-from {
+  opacity: 0;
+  transform: translateY(-4px);
+}
+</style>

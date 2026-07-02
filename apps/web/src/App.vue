@@ -2,20 +2,24 @@
 import { onMounted } from 'vue'
 import Toast from 'primevue/toast'
 import { useSongsStore } from './stores/songs'
+import SongTree from './components/SongTree.vue'
 
 const store = useSongsStore()
-onMounted(() => store.loadHealth())
+onMounted(() => {
+  store.loadHealth()
+  store.refresh()
+})
 </script>
 
 <template>
   <div class="flex min-h-screen bg-stage-950">
-    <aside class="flex w-56 shrink-0 flex-col border-r border-stage-700 bg-stage-900 p-4">
-      <RouterLink to="/" class="mb-8 flex items-center gap-2 text-xl font-black tracking-tight">
+    <aside class="flex h-screen w-64 shrink-0 flex-col border-r border-stage-700 bg-stage-900 p-4">
+      <RouterLink to="/" class="mb-6 flex items-center gap-2 text-xl font-black tracking-tight">
         <span class="text-2xl">🎸</span>
         <span>Riff<span class="text-riff">Master</span></span>
       </RouterLink>
 
-      <nav class="flex flex-col gap-1 text-sm">
+      <nav class="mb-4 flex flex-col gap-1 text-sm">
         <RouterLink
           to="/"
           class="rounded-lg px-3 py-2.5 font-semibold text-ink-dim transition hover:bg-stage-800 hover:text-ink"
@@ -23,16 +27,11 @@ onMounted(() => store.loadHealth())
         >
           <i class="pi pi-list mr-2" /> Biblioteca
         </RouterLink>
-        <RouterLink
-          to="/review"
-          class="rounded-lg px-3 py-2.5 font-semibold text-ink-dim transition hover:bg-stage-800 hover:text-ink"
-          active-class="!bg-stage-700 !text-ink riff-glow"
-        >
-          <i class="pi pi-calendar mr-2" /> Repaso del día
-        </RouterLink>
       </nav>
 
-      <div class="mt-auto space-y-2 text-xs text-ink-dim">
+      <SongTree />
+
+      <div class="mt-4 space-y-2 border-t border-stage-700 pt-3 text-xs text-ink-dim">
         <div v-if="store.health" class="flex items-center gap-2">
           <span
             class="inline-block h-2 w-2 rounded-full"

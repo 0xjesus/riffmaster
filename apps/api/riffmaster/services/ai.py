@@ -33,6 +33,7 @@ Responde SOLO con un objeto JSON válido, sin markdown, con esta forma exacta:
       "question": "¿Qué sección viene después del segundo coro?",
       "options": ["Puente", "Verso 3", "Solo", "Outro"],
       "answer": "Puente",
+      "explanation": "Por qué es esa y no las otras: pista concreta para reconocerlo y recordarlo.",
       "sectionId": "id-de-la-seccion-que-evalua"
     }
   ]
@@ -42,6 +43,9 @@ Reglas:
 - Colores: paleta oscura vibrante, un color por tipo de sección (intro/verso/coro/puente/solo/outro).
 - Mnemotecnias: concretas, visuales, en español, máximo 15 palabras.
 - Quiz: 5-10 preguntas que ataquen transiciones y conteos (dónde entra qué, cuántas repeticiones).
+- explanation: OBLIGATORIA en cada pregunta. Explica en español por qué la respuesta correcta lo es
+  (y por qué las otras no), dando una pista musical concreta para reconocer/recordar el momento.
+  Máximo 30 palabras. Es lo que convierte el quiz en aprendizaje, no en adivinanza.
 - Si solo hay metadata (sin tab): la mayoría de las canciones que recibirás son de artistas
   conocidos que SÍ están en tu conocimiento. En ese caso DEBES generar el mapa completo desde tu
   memoria de la canción (estructura típica de la grabación de estudio) y agregar a warnings:
