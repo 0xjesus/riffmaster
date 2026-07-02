@@ -1,4 +1,12 @@
-import type { Health, Job, MasteryMap, Song, SongMap, TabStructure } from './types'
+import type {
+  Health,
+  Job,
+  MasteryMap,
+  PracticePreset,
+  Song,
+  SongMap,
+  TabStructure,
+} from './types'
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const resp = await fetch(path, init)
@@ -49,6 +57,16 @@ export const api = {
   getJob: (id: string) => request<Job>(`/api/jobs/${id}`),
 
   mastery: (songId: string) => request<MasteryMap>(`/api/review/mastery/${songId}`),
+
+  listPresets: (songId: string) => request<PracticePreset[]>(`/api/songs/${songId}/presets`),
+  createPreset: (songId: string, name: string, transpose: number, speed: number) =>
+    request<PracticePreset>(`/api/songs/${songId}/presets`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name, transpose, speed }),
+    }),
+  deletePreset: (presetId: number) =>
+    request<{ ok: boolean }>(`/api/presets/${presetId}`, { method: 'DELETE' }),
   rateSection: (song_id: string, section_id: string, rating: number) =>
     request<{ due_date: string; interval_days: number; ease: number }>('/api/review/rate', {
       method: 'POST',

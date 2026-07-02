@@ -5,10 +5,10 @@ import { computed, onMounted, onUnmounted, ref } from 'vue'
 import Button from 'primevue/button'
 import Slider from 'primevue/slider'
 import TabViewer from '../../components/TabViewer.vue'
-import { assetUrl } from '../../api'
+import { api, assetUrl } from '../../api'
 import { buildLiveSections, currentSectionIndex, type LiveSection } from '../../lib/sections'
 import type { ParsedTab } from '../../lib/structure'
-import type { Song, SongMap } from '../../types'
+import type { PracticePreset, Song, SongMap, TuningInfo } from '../../types'
 
 const props = defineProps<{ song: Song; map: SongMap | null; parsed: ParsedTab | null }>()
 
@@ -19,7 +19,43 @@ const speed = ref(100)
 const metronome = ref(false)
 const countIn = ref(true)
 const transpose = ref(0)
+const tuning = ref<TuningInfo>({ name: '', notes: [] })
+const presets = ref<PracticePreset[]>([])
 const loopSection = ref<LiveSection | null>(null)
+
+// Afinación mostrada según la transposición actual (grave→agudo)
+const NOTES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B']
+function shiftNote(note: string, by: number): string {
+  const base = note.replace(/[0-9]/g, '')
+  const i = NOTES.indexOf(base)
+  if (i < 0) return note
+  return NOTES[(((i + by) % 12) + 12) % 12]
+}
+const currentNotes = computed(() => tuning.value.notes.map((n) => shiftNote(n, transpose.value)))
+
+onMounted(loadPresets)
+async function loadPresets() {
+  presets.value = await api.listPresets(props.song.id).catch(() => [])
+}
+async function savePreset() {
+  const suggested =
+    transpose.value === 0
+      ? 'Tono original'
+      : `${transpose.value > 0 ? '+' : ''}${transpose.value} st @ ${speed.value}%`
+  const name = window.prompt('Nombre del preset:', suggested)
+  if (!name) return
+  const p = await api.createPreset(props.song.id, name, transpose.value, speed.value)
+  presets.value.push(p)
+}
+function applyPreset(p: PracticePreset) {
+  transpose.value = p.transpose
+  viewer.value?.setTranspose(p.transpose)
+  applySpeed(p.speed)
+}
+async function removePreset(p: PracticePreset) {
+  await api.deletePreset(p.id).catch(() => {})
+  presets.value = presets.value.filter((x) => x.id !== p.id)
+}
 
 // Modo Cadena: aprende sección 1, luego 1→2, luego 1→2→3… (encadenado)
 const chainOn = ref(false)
@@ -190,6 +226,45 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
       </button>
     </div>
 
+    <!-- Afinación + presets de práctica -->
+    <div class="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-xl bg-stage-800 px-4 py-2.5 text-xs">
+      <div v-if="tuning.notes.length" class="flex items-center gap-2">
+        <span class="font-bold text-ink-dim">Afinación</span>
+        <span class="font-black text-ink">
+          {{ currentNotes.join('–') }}
+        </span>
+        <span v-if="tuning.name" class="rounded bg-stage-600 px-1.5 py-0.5 text-[10px] text-ink-dim">
+          {{ tuning.name }}
+        </span>
+        <span v-if="transpose === 0" class="text-[10px] text-green-400">● tono original</span>
+        <span v-else class="text-[10px] text-riff-hot">
+          ● {{ transpose > 0 ? '+' : '' }}{{ transpose }} st vs original
+        </span>
+      </div>
+
+      <div class="ml-auto flex flex-wrap items-center gap-1.5">
+        <span class="font-bold text-ink-dim">Presets</span>
+        <button
+          v-for="p in presets"
+          :key="p.id"
+          class="group flex items-center gap-1 rounded-lg bg-stage-600 px-2.5 py-1 font-bold text-ink transition hover:bg-riff hover:text-white"
+          @click="applyPreset(p)"
+        >
+          {{ p.name }}
+          <span class="text-[10px] text-ink-dim group-hover:text-white/80">
+            ({{ p.transpose > 0 ? '+' : '' }}{{ p.transpose }}st·{{ p.speed }}%)
+          </span>
+          <i class="pi pi-times ml-0.5 text-[9px] opacity-50 hover:opacity-100" @click.stop="removePreset(p)" />
+        </button>
+        <button
+          class="rounded-lg border border-dashed border-riff/50 px-2.5 py-1 font-bold text-riff-hot transition hover:bg-riff/10"
+          @click="savePreset"
+        >
+          <i class="pi pi-plus text-[10px]" /> Guardar actual
+        </button>
+      </div>
+    </div>
+
     <!-- Panel del Modo Cadena: memoriza el ORDEN encadenando secciones -->
     <div
       v-if="chainOn"
@@ -253,6 +328,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
         ref="viewer"
         :song-id="song.id"
         @loaded="onViewerLoaded"
+        @tuning="(t) => (tuning = t)"
         @position="(p) => (tick = p.tick)"
         @playing="(v) => (playing = v)"
       />

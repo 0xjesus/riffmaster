@@ -79,6 +79,19 @@ export interface TabStructure {
   tracks: string[]
 }
 
+export interface TuningInfo {
+  name: string
+  notes: string[]
+}
+
+export interface PracticePreset {
+  id: number
+  song_id: string
+  name: string
+  transpose: number
+  speed: number
+}
+
 export interface Health {
   ok: boolean
   ai_configured: boolean

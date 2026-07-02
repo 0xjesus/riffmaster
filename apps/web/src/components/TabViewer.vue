@@ -5,7 +5,7 @@
 import { onMounted, onUnmounted, ref } from 'vue'
 import * as alphaTab from '@coderline/alphatab'
 import { assetUrl } from '../api'
-import type { TabStructure } from '../types'
+import type { TabStructure, TuningInfo } from '../types'
 
 const props = defineProps<{ songId: string }>()
 const emit = defineEmits<{
@@ -13,7 +13,19 @@ const emit = defineEmits<{
   noTab: []
   position: [pos: { tick: number; endTick: number; timeMs: number; endTimeMs: number }]
   playing: [isPlaying: boolean]
+  tuning: [info: TuningInfo]
 }>()
+
+// Afinación de una pista (de grave a agudo) → nombre + notas legibles.
+function readTuning(track: alphaTab.model.Track): TuningInfo {
+  const staff = track.staves?.[0]
+  const pitches: number[] = staff?.tuning ?? []
+  if (!pitches.length) return { name: '', notes: [] }
+  const notes = [...pitches]
+    .reverse() // alphaTab guarda de agudo→grave; mostramos grave→agudo
+    .map((p) => alphaTab.model.Tuning.getTextForTuning(p, false))
+  return { name: staff?.tuningName ?? '', notes }
+}
 
 const host = ref<HTMLElement>()
 const scroller = ref<HTMLElement>()
@@ -64,7 +76,10 @@ onMounted(async () => {
     // Arrancar mostrando solo una pista (guitarra si la hay), no todas encimadas.
     activeTrack.value = pickDefaultTrack(names)
     const def = score.tracks[activeTrack.value]
-    if (def) api!.renderTracks([def])
+    if (def) {
+      api!.renderTracks([def])
+      emit('tuning', readTuning(def))
+    }
     const markers: TabStructure['markers'] = []
     const timeSignatures: TabStructure['timeSignatures'] = []
     let prevSig = ''
@@ -156,6 +171,7 @@ function setTrack(index: number) {
   if (track) {
     activeTrack.value = index
     api.renderTracks([track])
+    emit('tuning', readTuning(track))
   }
 }
 /** Transpone tab + reproducción del sintetizador N semitonos (±). */

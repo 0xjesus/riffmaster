@@ -86,6 +86,30 @@ def test_review_flow(monkeypatch):
     assert not [q for q in queue if q["song_id"] == song_id]
 
 
+def test_practice_presets_crud():
+    song_id = _insert_song("preset-song")
+    # crear
+    resp = client.post(
+        f"/api/songs/{song_id}/presets",
+        json={"name": "Medio tono abajo", "transpose": -1, "speed": 80},
+    )
+    assert resp.status_code == 200
+    preset = resp.json()
+    assert preset["transpose"] == -1 and preset["speed"] == 80
+
+    # listar
+    listed = client.get(f"/api/songs/{song_id}/presets").json()
+    assert any(p["name"] == "Medio tono abajo" for p in listed)
+
+    # borrar
+    assert client.delete(f"/api/presets/{preset['id']}").status_code == 200
+    assert not client.get(f"/api/songs/{song_id}/presets").json()
+
+
+def test_preset_on_missing_song_404():
+    assert client.post("/api/songs/nope/presets", json={"name": "x"}).status_code == 404
+
+
 def test_analyze_with_mocked_ai(monkeypatch):
     from riffmaster.services import ai
 

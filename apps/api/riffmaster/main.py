@@ -2,7 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from . import config, db
-from .routers import ai_router, files, jobs_router, review, songs
+from .routers import ai_router, files, jobs_router, presets, review, songs
 
 app = FastAPI(title="RiffMaster API")
 
@@ -20,6 +20,7 @@ app.include_router(files.router)
 app.include_router(jobs_router.router)
 app.include_router(ai_router.router)
 app.include_router(review.router)
+app.include_router(presets.router)
 
 
 @app.get("/api/health")

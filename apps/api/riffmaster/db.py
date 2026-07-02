@@ -51,6 +51,15 @@ CREATE TABLE IF NOT EXISTS quiz_items (
     created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
+CREATE TABLE IF NOT EXISTS practice_presets (
+    id INTEGER PRIMARY KEY,
+    song_id TEXT NOT NULL REFERENCES songs(id) ON DELETE CASCADE,
+    name TEXT NOT NULL,
+    transpose INTEGER NOT NULL DEFAULT 0,
+    speed INTEGER NOT NULL DEFAULT 100,
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
 CREATE TABLE IF NOT EXISTS review_state (
     id INTEGER PRIMARY KEY,
     song_id TEXT NOT NULL REFERENCES songs(id) ON DELETE CASCADE,
