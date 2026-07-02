@@ -168,6 +168,13 @@ function seekToBar(bar: number) {
   if (!api || !barStartTicks.length) return
   api.tickPosition = barStartTicks[bar - 1] ?? 0
 }
+/** Zoom de la partitura (1 = 100%). */
+function setScale(scale: number) {
+  if (!api) return
+  api.settings.display.scale = scale
+  api.updateSettings()
+  api.render()
+}
 function setTrack(index: number) {
   if (!api?.score) return
   const track = api.score.tracks[index]
@@ -247,6 +254,7 @@ defineExpose({
   seekToBar,
   setTrack,
   setTranspose,
+  setScale,
 })
 </script>
 

@@ -30,6 +30,8 @@ const metronome = ref(false)
 const countIn = ref(true)
 const transpose = ref(0)
 const moveFrets = ref(false)
+const zoom = ref(1.1) // la tab arranca un poco más grande
+const showControls = ref(true) // ocultar barras para maximizar la tab
 const tuning = ref<TuningInfo>({ name: '', notes: [] })
 const trackList = ref<{ index: number; name: string }[]>([])
 const activeTrack = ref(0)
@@ -117,6 +119,11 @@ function toggleMoveFrets() {
 function onViewerLoaded() {
   viewer.value?.setCountIn(countIn.value)
   viewer.value?.setSpeed(speed.value / 100)
+  viewer.value?.setScale(zoom.value)
+}
+function changeZoom(delta: number) {
+  zoom.value = Math.max(0.6, Math.min(2.2, Math.round((zoom.value + delta) * 10) / 10))
+  viewer.value?.setScale(zoom.value)
 }
 function selectLoop(sectionId: string) {
   const s = sections.value[mapSections.value.findIndex((m) => m.id === sectionId)]
@@ -236,54 +243,52 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
     </div>
   </div>
 
-  <div v-else ref="root" class="flex h-full flex-col gap-3 bg-stage-950">
-    <!-- BARRA DE CONTROL -->
-    <div class="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl bg-stage-800 px-4 py-2.5">
-      <Button
-        :icon="playing ? 'pi pi-pause' : 'pi pi-play'"
-        rounded
-        size="large"
-        class="riff-glow"
-        @click="viewer?.playPause()"
-      />
-      <Button icon="pi pi-stop" text rounded @click="viewer?.stop()" />
-      <div class="flex items-center gap-1">
-        <Button icon="pi pi-step-backward" text rounded size="small" title="Sección anterior (←)" @click="jumpSection(-1)" />
-        <Button icon="pi pi-step-forward" text rounded size="small" title="Siguiente sección (→)" @click="jumpSection(1)" />
-      </div>
+  <div v-else ref="root" class="flex h-full flex-col gap-2 bg-stage-950">
+    <!-- BARRA DE CONTROL (una sola fila compacta) -->
+    <div class="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl bg-stage-800 px-3 py-2">
+      <Button :icon="playing ? 'pi pi-pause' : 'pi pi-play'" rounded class="riff-glow" @click="viewer?.playPause()" />
+      <Button icon="pi pi-stop" text rounded size="small" @click="viewer?.stop()" />
+      <Button icon="pi pi-step-backward" text rounded size="small" title="Sección anterior (←)" @click="jumpSection(-1)" />
+      <Button icon="pi pi-step-forward" text rounded size="small" title="Siguiente sección (→)" @click="jumpSection(1)" />
 
       <div class="flex items-center gap-2">
         <span class="text-xs font-bold text-ink-dim">Vel</span>
-        <Slider :model-value="speed" :min="50" :max="100" :step="5" class="w-28" @update:model-value="applySpeed($event as number)" />
-        <span class="w-9 text-sm font-black text-riff-hot">{{ speed }}%</span>
+        <Slider :model-value="speed" :min="50" :max="100" :step="5" class="w-24" @update:model-value="applySpeed($event as number)" />
+        <span class="w-9 text-xs font-black text-riff-hot">{{ speed }}%</span>
       </div>
 
-      <!-- TONO -->
-      <div class="flex items-center gap-1.5">
+      <div class="flex items-center gap-1">
         <span class="text-xs font-bold text-ink-dim">Tono</span>
         <button class="h-7 w-7 rounded-lg bg-stage-600 text-sm font-black text-ink hover:bg-stage-500" title="Bajar ½ tono" @click="changeTranspose(-1)">−</button>
-        <span class="w-12 text-center text-xs font-black" :class="transpose === 0 ? 'text-ink-dim' : 'text-riff-hot'">
-          {{ transpose === 0 ? '0 st' : (transpose > 0 ? '+' : '') + transpose + ' st' }}
-        </span>
+        <span class="w-11 text-center text-[11px] font-black" :class="transpose === 0 ? 'text-ink-dim' : 'text-riff-hot'">{{ transpose === 0 ? '0 st' : (transpose > 0 ? '+' : '') + transpose + ' st' }}</span>
         <button class="h-7 w-7 rounded-lg bg-stage-600 text-sm font-black text-ink hover:bg-stage-500" title="Subir ½ tono" @click="changeTranspose(1)">+</button>
-        <button
-          class="rounded-lg px-2 py-1 text-[11px] font-bold"
-          :class="moveFrets ? 'bg-riff text-white' : 'bg-stage-600 text-ink-dim'"
-          :title="moveFrets ? 'La tab muestra los trastes transpuestos' : 'Mismas pisadas, solo baja el sonido (afinar más grave)'"
-          @click="toggleMoveFrets"
-        >
-          {{ moveFrets ? '🎸 trastes' : '🔇 solo sonido' }}
-        </button>
+        <button class="rounded-lg px-2 py-1 text-[10px] font-bold" :class="moveFrets ? 'bg-riff text-white' : 'bg-stage-600 text-ink-dim'" :title="moveFrets ? 'Muestra trastes transpuestos' : 'Mismas pisadas, solo baja el sonido'" @click="toggleMoveFrets">{{ moveFrets ? '🎸' : '🔇' }}</button>
       </div>
 
-      <button class="rounded-lg px-2.5 py-1.5 text-xs font-bold" :class="metronome ? 'bg-riff text-white' : 'bg-stage-600 text-ink-dim'" @click="toggleMetronome">🥁</button>
-      <button class="rounded-lg px-2.5 py-1.5 text-xs font-bold" :class="countIn ? 'bg-riff text-white' : 'bg-stage-600 text-ink-dim'" @click="toggleCountIn">1-2-3-4</button>
+      <!-- ZOOM de la tab -->
+      <div class="flex items-center gap-1">
+        <span class="text-xs font-bold text-ink-dim">Zoom</span>
+        <button class="h-7 w-7 rounded-lg bg-stage-600 text-sm font-black text-ink hover:bg-stage-500" title="Tab más chica" @click="changeZoom(-0.1)">−</button>
+        <span class="w-9 text-center text-[11px] font-black text-ink">{{ Math.round(zoom * 100) }}%</span>
+        <button class="h-7 w-7 rounded-lg bg-stage-600 text-sm font-black text-ink hover:bg-stage-500" title="Tab más grande" @click="changeZoom(0.1)">+</button>
+      </div>
 
-      <Button icon="pi pi-expand" text rounded class="ml-auto" title="Pantalla completa" @click="toggleFullscreen" />
+      <button class="rounded-lg px-2 py-1.5 text-xs font-bold" :class="metronome ? 'bg-riff text-white' : 'bg-stage-600 text-ink-dim'" title="Metrónomo" @click="toggleMetronome">🥁</button>
+      <button class="rounded-lg px-2 py-1.5 text-[11px] font-bold" :class="countIn ? 'bg-riff text-white' : 'bg-stage-600 text-ink-dim'" title="Count-in" @click="toggleCountIn">1234</button>
+
+      <button
+        class="rounded-lg px-2.5 py-1.5 text-xs font-bold transition"
+        :class="showControls ? 'bg-stage-600 text-ink-dim' : 'bg-riff text-white'"
+        :title="showControls ? 'Ocultar barras para ver más tab' : 'Mostrar controles'"
+        @click="showControls = !showControls"
+      >
+        {{ showControls ? '⤢ más tab' : '⤡ controles' }}
+      </button>
+      <Button icon="pi pi-expand" text rounded size="small" class="ml-auto" title="Pantalla completa" @click="toggleFullscreen" />
     </div>
 
-    <!-- INSTRUMENTO + AFINACIÓN -->
-    <div class="flex flex-wrap items-center gap-x-5 gap-y-2 rounded-xl bg-stage-800 px-4 py-2.5 text-xs">
+    <!-- INSTRUMENTO + PRESETS (ocultable) -->
+    <div v-show="showControls" class="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl bg-stage-800 px-3 py-2 text-xs">
       <div v-if="trackList.length > 1" class="flex flex-wrap items-center gap-1.5">
         <span class="font-bold text-ink-dim"><i class="pi pi-headphones mr-1" />Instrumento</span>
         <button
@@ -296,29 +301,33 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
           {{ t.name }}
         </button>
       </div>
-      <div v-if="tuning.notes.length" class="flex items-center gap-2">
-        <span class="font-bold text-ink-dim">Afinación</span>
+      <div v-if="tuning.notes.length" class="flex items-center gap-1.5">
+        <span class="font-bold text-ink-dim">Afin.</span>
         <span class="font-black text-ink">{{ currentNotes.join('–') }}</span>
-        <span v-if="transpose === 0" class="text-[10px] text-green-400">● original</span>
-        <span v-else class="text-[10px] text-riff-hot">● {{ transpose > 0 ? '+' : '' }}{{ transpose }} st</span>
       </div>
-    </div>
-
-    <!-- ANUNCIADOR -->
-    <div class="pointer-events-none flex h-16 items-center justify-center">
-      <div v-if="countdown !== null && next" class="flex items-baseline gap-3">
-        <span class="text-xl font-black uppercase tracking-widest" :style="{ color: sectionColor(next.name).bg }">
-          {{ next.name }} en
-        </span>
-        <span ref="announcer" class="text-6xl font-black text-ink drop-shadow-[0_0_20px_rgba(139,92,246,0.8)]">{{ countdown }}</span>
-      </div>
-      <div v-else-if="current" class="text-2xl font-black uppercase tracking-widest" :style="{ color: sectionColor(current.name).bg }">
-        ▶ {{ current.name }}
+      <div class="ml-auto flex flex-wrap items-center gap-1.5">
+        <button
+          v-for="p in presets"
+          :key="p.id"
+          class="group flex items-center gap-1 rounded-lg bg-stage-600 px-2.5 py-1 font-bold text-ink hover:bg-riff hover:text-white"
+          @click="applyPreset(p)"
+        >
+          {{ p.name }}
+          <i class="pi pi-times ml-0.5 text-[9px] opacity-50 hover:opacity-100" @click.stop="removePreset(p)" />
+        </button>
+        <template v-if="saving">
+          <input v-model="presetName" class="w-36 rounded-lg bg-stage-600 px-2 py-1 font-semibold text-ink outline-none ring-1 ring-riff" placeholder="Nombre" @keyup.enter="confirmSave" @keyup.esc="saving = false" />
+          <button class="rounded-lg bg-riff px-2 py-1 font-bold text-white" @click="confirmSave">✓</button>
+          <button class="text-ink-dim hover:text-ink" @click="saving = false">✕</button>
+        </template>
+        <button v-else class="rounded-lg border border-dashed border-riff/50 px-2 py-1 font-bold text-riff-hot hover:bg-riff/10" title="Guardar tono+velocidad actuales" @click="beginSave">
+          <i class="pi pi-plus text-[10px]" /> preset
+        </button>
       </div>
     </div>
 
     <!-- MAPA (sección activa iluminada, clic para loop) -->
-    <div v-if="mapSections.length">
+    <div v-if="mapSections.length" v-show="showControls">
       <SongMapTimeline
         :sections="mapSections"
         :current-id="loopSection ? undefined : currentMapId"
@@ -326,58 +335,31 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
         @select="(s) => selectLoop(s.id)"
       />
       <div class="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-ink-dim">
-        <span v-if="loopSection" class="font-bold text-riff-hot">
-          🔁 Loop: {{ loopSection.name }} · clic de nuevo para quitar
-        </span>
-        <span v-else>Clic en una sección = loop infinito para machacarla</span>
+        <span v-if="loopSection" class="font-bold text-riff-hot">🔁 Loop: {{ loopSection.name }} · clic de nuevo para quitar</span>
+        <span v-else>Clic en una sección = loop infinito</span>
         <button
           class="ml-auto rounded-lg px-3 py-1 font-black transition"
           :class="chainOn ? 'bg-ai text-stage-950 ai-glow' : 'bg-stage-600 text-ai'"
           @click="chainOn ? stopChain() : startChain()"
         >
-          🔗 Modo Cadena {{ chainOn ? 'ON' : '' }}
+          🔗 Cadena {{ chainOn ? 'ON' : '' }}
         </button>
       </div>
     </div>
 
     <!-- CADENA -->
-    <div v-if="chainOn" class="flex flex-wrap items-center gap-3 rounded-xl border border-ai/40 bg-ai/5 p-3">
-      <div class="flex-1">
-        <p class="text-sm font-black text-ai">
-          🔗 De <b>{{ sections[0]?.name }}</b> a <b>{{ sections[chainLen - 1]?.name }}</b>
-          <span class="text-ink-dim">({{ chainLen }}/{{ sections.length }})</span>
-        </p>
-        <p class="text-xs text-ink-dim">Toca la cadena de memoria; cuando salga limpia, agrega la siguiente.</p>
-      </div>
-      <Button label="↺ Repetir" size="small" severity="secondary" @click="applyChain" />
+    <div v-if="chainOn" v-show="showControls" class="flex flex-wrap items-center gap-3 rounded-xl border border-ai/40 bg-ai/5 p-2.5">
+      <p class="flex-1 text-sm font-black text-ai">
+        🔗 De <b>{{ sections[0]?.name }}</b> a <b>{{ sections[chainLen - 1]?.name }}</b>
+        <span class="text-ink-dim">({{ chainLen }}/{{ sections.length }})</span>
+      </p>
+      <Button label="↺" size="small" severity="secondary" title="Repetir" @click="applyChain" />
       <Button v-if="!chainDone" label="✓ +1" size="small" class="!bg-ai !text-stage-950" @click="chainNext" />
       <span v-else class="rounded-lg bg-ai/20 px-3 py-1.5 text-sm font-black text-ai">🏆 ¡Completa!</span>
     </div>
 
-    <!-- PRESETS -->
-    <div class="flex flex-wrap items-center gap-1.5 rounded-xl bg-stage-800 px-4 py-2 text-xs">
-      <span class="font-bold text-ink-dim">Presets</span>
-      <button
-        v-for="p in presets"
-        :key="p.id"
-        class="group flex items-center gap-1 rounded-lg bg-stage-600 px-2.5 py-1 font-bold text-ink hover:bg-riff hover:text-white"
-        @click="applyPreset(p)"
-      >
-        {{ p.name }}
-        <i class="pi pi-times ml-0.5 text-[9px] opacity-50 hover:opacity-100" @click.stop="removePreset(p)" />
-      </button>
-      <template v-if="saving">
-        <input v-model="presetName" class="w-40 rounded-lg bg-stage-600 px-2 py-1 font-semibold text-ink outline-none ring-1 ring-riff" placeholder="Nombre" @keyup.enter="confirmSave" @keyup.esc="saving = false" />
-        <button class="rounded-lg bg-riff px-2.5 py-1 font-bold text-white" @click="confirmSave">Guardar</button>
-        <button class="text-ink-dim hover:text-ink" @click="saving = false">✕</button>
-      </template>
-      <button v-else class="rounded-lg border border-dashed border-riff/50 px-2.5 py-1 font-bold text-riff-hot hover:bg-riff/10" @click="beginSave">
-        <i class="pi pi-plus text-[10px]" /> Guardar tono actual
-      </button>
-    </div>
-
-    <!-- TAB -->
-    <div class="min-h-0 flex-1">
+    <!-- TAB (protagonista) con anunciador overlay -->
+    <div class="relative min-h-0 flex-1">
       <TabViewer
         ref="viewer"
         :song-id="song.id"
@@ -387,10 +369,16 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
         @position="(p) => (tick = p.tick)"
         @playing="(v) => (playing = v)"
       />
+      <!-- anunciador flotante -->
+      <div class="pointer-events-none absolute left-1/2 top-3 -translate-x-1/2">
+        <div v-if="countdown !== null && next" class="flex items-baseline gap-3 rounded-2xl bg-stage-950/80 px-6 py-2 backdrop-blur">
+          <span class="text-lg font-black uppercase tracking-widest" :style="{ color: sectionColor(next.name).bg }">{{ next.name }} en</span>
+          <span ref="announcer" class="text-5xl font-black text-ink drop-shadow-[0_0_20px_rgba(139,92,246,0.9)]">{{ countdown }}</span>
+        </div>
+        <div v-else-if="current" class="rounded-xl bg-stage-950/70 px-4 py-1 text-xl font-black uppercase tracking-widest backdrop-blur" :style="{ color: sectionColor(current.name).bg }">
+          ▶ {{ current.name }}
+        </div>
+      </div>
     </div>
-
-    <p class="text-center text-xs text-ink-dim">
-      ESPACIO = tocar/pausar · ←/→ = saltar sección · clic en sección = loop · ⛶ pantalla completa
-    </p>
   </div>
 </template>
