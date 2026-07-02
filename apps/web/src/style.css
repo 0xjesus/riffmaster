@@ -1,0 +1,62 @@
+@import 'tailwindcss';
+@import 'primeicons/primeicons.css';
+
+@theme {
+  --color-stage-950: #08080d;
+  --color-stage-900: #0d0d15;
+  --color-stage-800: #14141f;
+  --color-stage-700: #1d1d2b;
+  --color-stage-600: #2a2a3d;
+  --color-ink: #e8e8f2;
+  --color-ink-dim: #9a9ab0;
+  --color-riff: #8b5cf6; /* violeta eléctrico — acento principal */
+  --color-riff-hot: #a78bfa;
+  --color-ai: #22d3ee; /* cian — todo lo generado por IA */
+  --font-display: 'Avenir Next', 'Helvetica Neue', system-ui, sans-serif;
+}
+
+html,
+body {
+  background: var(--color-stage-950);
+  color: var(--color-ink);
+  font-family: var(--font-display);
+  min-height: 100%;
+}
+
+/* Glow reutilizable para elementos de IA */
+.ai-glow {
+  box-shadow:
+    0 0 12px color-mix(in srgb, var(--color-ai) 35%, transparent),
+    0 0 40px color-mix(in srgb, var(--color-ai) 12%, transparent);
+}
+
+.riff-glow {
+  box-shadow:
+    0 0 14px color-mix(in srgb, var(--color-riff) 40%, transparent),
+    0 0 48px color-mix(in srgb, var(--color-riff) 15%, transparent);
+}
+
+/* Cursor de alphaTab en tema oscuro */
+.at-cursor-bar {
+  background: color-mix(in srgb, var(--color-riff) 18%, transparent) !important;
+}
+.at-cursor-beat {
+  background: var(--color-riff) !important;
+  width: 3px !important;
+}
+.at-highlight * {
+  fill: var(--color-ai) !important;
+  stroke: var(--color-ai) !important;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: var(--color-stage-900);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--color-stage-600);
+  border-radius: 5px;
+}
