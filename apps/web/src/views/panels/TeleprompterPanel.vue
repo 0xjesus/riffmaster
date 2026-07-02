@@ -17,11 +17,16 @@ const viewer = ref<InstanceType<typeof TabViewer>>()
 const playing = ref(false)
 const tick = ref(0)
 const transpose = ref(0)
+const moveFrets = ref(false)
 const announcer = ref<HTMLElement>()
 
 function changeTranspose(delta: number) {
   transpose.value = Math.max(-6, Math.min(6, transpose.value + delta))
-  viewer.value?.setTranspose(transpose.value)
+  viewer.value?.setTranspose(transpose.value, moveFrets.value)
+}
+function toggleMoveFrets() {
+  moveFrets.value = !moveFrets.value
+  viewer.value?.setTranspose(transpose.value, moveFrets.value)
 }
 
 const sections = computed<LiveSection[]>(() => buildLiveSections(props.map, props.parsed))
@@ -113,6 +118,14 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
           title="Subir medio tono"
           @click="changeTranspose(1)"
         >+</button>
+        <button
+          class="rounded-lg px-2 py-1 text-[11px] font-bold transition"
+          :class="moveFrets ? 'bg-riff text-white' : 'bg-stage-700 text-ink-dim'"
+          :title="moveFrets ? 'La tab muestra trastes transpuestos' : 'Solo baja el sonido, pisadas igual'"
+          @click="toggleMoveFrets"
+        >
+          {{ moveFrets ? '🎸 trastes' : '🔇 solo son.' }}
+        </button>
       </div>
       <Button
         :icon="playing ? 'pi pi-pause' : 'pi pi-play'"

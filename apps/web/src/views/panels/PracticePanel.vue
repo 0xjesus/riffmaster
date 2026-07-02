@@ -20,6 +20,7 @@ const speed = ref(100)
 const metronome = ref(false)
 const countIn = ref(true)
 const transpose = ref(0)
+const moveFrets = ref(false) // false = solo baja el sonido; true = baja tono y trastes
 const tuning = ref<TuningInfo>({ name: '', notes: [] })
 const presets = ref<PracticePreset[]>([])
 const loopSection = ref<LiveSection | null>(null)
@@ -68,7 +69,7 @@ async function confirmSave() {
 }
 function applyPreset(p: PracticePreset) {
   transpose.value = p.transpose
-  viewer.value?.setTranspose(p.transpose)
+  viewer.value?.setTranspose(p.transpose, moveFrets.value)
   applySpeed(p.speed)
 }
 async function removePreset(p: PracticePreset) {
@@ -132,7 +133,11 @@ function toggleCountIn() {
 }
 function changeTranspose(delta: number) {
   transpose.value = Math.max(-6, Math.min(6, transpose.value + delta))
-  viewer.value?.setTranspose(transpose.value)
+  viewer.value?.setTranspose(transpose.value, moveFrets.value)
+}
+function toggleMoveFrets() {
+  moveFrets.value = !moveFrets.value
+  viewer.value?.setTranspose(transpose.value, moveFrets.value)
 }
 function selectLoop(s: LiveSection) {
   if (loopSection.value?.id === s.id) {
@@ -233,6 +238,16 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
           class="text-xs text-ink-dim underline-offset-2 hover:underline"
           @click="changeTranspose(-transpose)"
         >reset</button>
+        <button
+          class="rounded-lg px-2 py-1 text-[11px] font-bold transition"
+          :class="moveFrets ? 'bg-riff text-white' : 'bg-stage-600 text-ink-dim'"
+          :title="moveFrets
+            ? 'La tab muestra los trastes transpuestos (bajan las pisadas)'
+            : 'Las pisadas se quedan igual, solo baja el sonido (como afinar más grave)'"
+          @click="toggleMoveFrets"
+        >
+          {{ moveFrets ? '🎸 mueve trastes' : '🔇 solo sonido' }}
+        </button>
       </div>
 
       <button

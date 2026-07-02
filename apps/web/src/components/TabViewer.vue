@@ -174,16 +174,22 @@ function setTrack(index: number) {
     emit('tuning', readTuning(track))
   }
 }
-/** Transpone tab + reproducción del sintetizador N semitonos (±). */
-function setTranspose(semitones: number) {
+/**
+ * Transpone N semitonos (±).
+ * @param moveFrets true = mueve también los trastes de la tab (baja tono y pisadas);
+ *   false = deja las pisadas igual y solo baja el sonido (como afinar más grave).
+ */
+function setTranspose(semitones: number, moveFrets: boolean) {
   if (!api?.score) return
   const n = api.score.tracks.length
-  api.settings.notation.transpositionPitches = new Array(n).fill(semitones)
+  // Visual: solo movemos trastes si moveFrets. Re-render, NO regenera MIDI (evita doble).
+  api.settings.notation.transpositionPitches = new Array(n).fill(moveFrets ? semitones : 0)
   api.updateSettings()
-  // regenerar el MIDI: esto ya transpone la REPRODUCCIÓN. NO usar además
-  // applyTranspositionPitches en el player o se transpone doble (y en grave enmudece).
-  api.loadMidiForScore()
   api.render()
+  // Audio: transposición EN VIVO en el sintetizador. Aplicación única, funciona en + y −.
+  const map = new Map<number, number>()
+  for (let ch = 0; ch < 16; ch++) map.set(ch, semitones)
+  api.player?.applyTranspositionPitches(map)
 }
 function onSelectTrack(e: Event) {
   setTrack(Number((e.target as HTMLSelectElement).value))
