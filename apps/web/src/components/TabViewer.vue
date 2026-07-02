@@ -158,6 +158,14 @@ function setTrack(index: number) {
     api.renderTracks([track])
   }
 }
+/** Transpone tab + reproducción del sintetizador N semitonos (±). */
+function setTranspose(semitones: number) {
+  if (!api?.score) return
+  const n = api.score.tracks.length
+  api.settings.notation.transpositionPitches = new Array(n).fill(semitones)
+  api.updateSettings()
+  api.render()
+}
 function onSelectTrack(e: Event) {
   setTrack(Number((e.target as HTMLSelectElement).value))
 }
@@ -172,6 +180,7 @@ defineExpose({
   clearLoop,
   seekToBar,
   setTrack,
+  setTranspose,
 })
 </script>
 

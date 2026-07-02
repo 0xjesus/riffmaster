@@ -18,6 +18,7 @@ const tick = ref(0)
 const speed = ref(100)
 const metronome = ref(false)
 const countIn = ref(true)
+const transpose = ref(0)
 const loopSection = ref<LiveSection | null>(null)
 
 // Modo Cadena: aprende sección 1, luego 1→2, luego 1→2→3… (encadenado)
@@ -73,6 +74,10 @@ function toggleMetronome() {
 function toggleCountIn() {
   countIn.value = !countIn.value
   viewer.value?.setCountIn(countIn.value)
+}
+function changeTranspose(delta: number) {
+  transpose.value = Math.max(-6, Math.min(6, transpose.value + delta))
+  viewer.value?.setTranspose(transpose.value)
 }
 function selectLoop(s: LiveSection) {
   if (loopSection.value?.id === s.id) {
@@ -149,6 +154,31 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
       >
         1-2-3-4 Count-in
       </button>
+
+      <div class="flex items-center gap-1.5">
+        <span class="text-xs font-bold text-ink-dim">Tono</span>
+        <button
+          class="h-7 w-7 rounded-lg bg-stage-600 text-sm font-black text-ink transition hover:bg-stage-500"
+          title="Bajar medio tono"
+          @click="changeTranspose(-1)"
+        >−</button>
+        <span
+          class="w-12 text-center text-xs font-black"
+          :class="transpose === 0 ? 'text-ink-dim' : 'text-riff-hot'"
+        >
+          {{ transpose > 0 ? '+' : '' }}{{ transpose }} st
+        </span>
+        <button
+          class="h-7 w-7 rounded-lg bg-stage-600 text-sm font-black text-ink transition hover:bg-stage-500"
+          title="Subir medio tono"
+          @click="changeTranspose(1)"
+        >+</button>
+        <button
+          v-if="transpose !== 0"
+          class="text-xs text-ink-dim underline-offset-2 hover:underline"
+          @click="changeTranspose(-transpose)"
+        >reset</button>
+      </div>
 
       <button
         v-if="sections.length > 1"

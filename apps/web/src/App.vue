@@ -51,7 +51,11 @@ onMounted(() => {
     </aside>
 
     <main class="min-w-0 flex-1">
-      <RouterView />
+      <RouterView v-slot="{ Component, route }">
+        <!-- key por ruta: al cambiar de canción en el sidebar, la vista se
+             remonta y recarga tab/mapa (si no, Vue reusa el componente) -->
+        <component :is="Component" :key="route.path" />
+      </RouterView>
     </main>
     <Toast position="bottom-right" />
   </div>
