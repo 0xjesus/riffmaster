@@ -42,8 +42,11 @@ Reglas:
 - Colores: paleta oscura vibrante, un color por tipo de sección (intro/verso/coro/puente/solo/outro).
 - Mnemotecnias: concretas, visuales, en español, máximo 15 palabras.
 - Quiz: 5-10 preguntas que ataquen transiciones y conteos (dónde entra qué, cuántas repeticiones).
-- Si solo hay metadata (sin tab), usa tu conocimiento de la canción si la conoces; si no la conoces,
-  devuelve sections=[] y explica en warnings que se necesita la tab.
+- Si solo hay metadata (sin tab): la mayoría de las canciones que recibirás son de artistas
+  conocidos que SÍ están en tu conocimiento. En ese caso DEBES generar el mapa completo desde tu
+  memoria de la canción (estructura típica de la grabación de estudio) y agregar a warnings:
+  "Mapa aproximado generado sin tab — importa el .gp5 para compases exactos". Los startBar/bars
+  pueden ser estimados. Solo devuelve sections=[] si de verdad no tienes idea de la canción.
 """
 
 
