@@ -4,6 +4,7 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import Button from 'primevue/button'
 import Slider from 'primevue/slider'
+import { useToast } from 'primevue/usetoast'
 import TabViewer from '../../components/TabViewer.vue'
 import { api, assetUrl } from '../../api'
 import { buildLiveSections, currentSectionIndex, type LiveSection } from '../../lib/sections'
@@ -33,19 +34,37 @@ function shiftNote(note: string, by: number): string {
 }
 const currentNotes = computed(() => tuning.value.notes.map((n) => shiftNote(n, transpose.value)))
 
+const toast = useToast()
+const saving = ref(false)
+const presetName = ref('')
+
 onMounted(loadPresets)
 async function loadPresets() {
   presets.value = await api.listPresets(props.song.id).catch(() => [])
 }
-async function savePreset() {
-  const suggested =
+function beginSave() {
+  presetName.value =
     transpose.value === 0
-      ? 'Tono original'
+      ? `Original @ ${speed.value}%`
       : `${transpose.value > 0 ? '+' : ''}${transpose.value} st @ ${speed.value}%`
-  const name = window.prompt('Nombre del preset:', suggested)
+  saving.value = true
+}
+async function confirmSave() {
+  const name = presetName.value.trim()
   if (!name) return
-  const p = await api.createPreset(props.song.id, name, transpose.value, speed.value)
-  presets.value.push(p)
+  try {
+    const p = await api.createPreset(props.song.id, name, transpose.value, speed.value)
+    presets.value.push(p)
+    saving.value = false
+    toast.add({ severity: 'success', summary: `Preset "${name}" guardado 🎸`, life: 2500 })
+  } catch (e) {
+    toast.add({
+      severity: 'error',
+      summary: 'No se pudo guardar el preset',
+      detail: String(e),
+      life: 6000,
+    })
+  }
 }
 function applyPreset(p: PracticePreset) {
   transpose.value = p.transpose
@@ -256,11 +275,26 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
           </span>
           <i class="pi pi-times ml-0.5 text-[9px] opacity-50 hover:opacity-100" @click.stop="removePreset(p)" />
         </button>
+        <template v-if="saving">
+          <input
+            v-model="presetName"
+            class="w-40 rounded-lg bg-stage-600 px-2 py-1 text-xs font-semibold text-ink outline-none ring-1 ring-riff"
+            placeholder="Nombre del preset"
+            autofocus
+            @keyup.enter="confirmSave"
+            @keyup.esc="saving = false"
+          />
+          <button class="rounded-lg bg-riff px-2.5 py-1 font-bold text-white" @click="confirmSave">
+            Guardar
+          </button>
+          <button class="text-ink-dim hover:text-ink" @click="saving = false">✕</button>
+        </template>
         <button
+          v-else
           class="rounded-lg border border-dashed border-riff/50 px-2.5 py-1 font-bold text-riff-hot transition hover:bg-riff/10"
-          @click="savePreset"
+          @click="beginSave"
         >
-          <i class="pi pi-plus text-[10px]" /> Guardar actual
+          <i class="pi pi-plus text-[10px]" /> Guardar tono actual
         </button>
       </div>
     </div>
