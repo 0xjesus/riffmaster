@@ -106,7 +106,11 @@ onMounted(async () => {
     )
   })
 
-  api.renderFinished.on(() => (ready.value = true))
+  api.renderFinished.on(() => {
+    ready.value = true
+    // el MIDI se regenera al renderizar y resetea la transposición → reaplicarla
+    if (currentTranspose !== 0) applyPlayerTranspose(currentTranspose)
+  })
   api.playerPositionChanged.on((e) =>
     emit('position', {
       tick: e.currentTick,
@@ -174,22 +178,35 @@ function setTrack(index: number) {
     emit('tuning', readTuning(track))
   }
 }
+let currentTranspose = 0
+
+/** Aplica la transposición al sintetizador en vivo (todas las pistas, no percusión). */
+function applyPlayerTranspose(semitones: number) {
+  const map = new Map<number, number>()
+  for (let ch = 0; ch < 16; ch++) map.set(ch, semitones)
+  api?.player?.applyTranspositionPitches(map)
+}
+
 /**
  * Transpone N semitonos (±).
  * @param moveFrets true = mueve también los trastes de la tab (baja tono y pisadas);
  *   false = deja las pisadas igual y solo baja el sonido (como afinar más grave).
+ *
+ * Clave: en modo "solo sonido" NO renderizamos, porque render() recarga el MIDI,
+ * resetea la transposición del sintetizador y corta el audio si está sonando.
+ * El audio siempre lo maneja el sintetizador en vivo (aplyPlayerTranspose).
  */
 function setTranspose(semitones: number, moveFrets: boolean) {
   if (!api?.score) return
-  const n = api.score.tracks.length
-  // Visual: solo movemos trastes si moveFrets. Re-render, NO regenera MIDI (evita doble).
-  api.settings.notation.transpositionPitches = new Array(n).fill(moveFrets ? semitones : 0)
-  api.updateSettings()
-  api.render()
-  // Audio: transposición EN VIVO en el sintetizador. Aplicación única, funciona en + y −.
-  const map = new Map<number, number>()
-  for (let ch = 0; ch < 16; ch++) map.set(ch, semitones)
-  api.player?.applyTranspositionPitches(map)
+  currentTranspose = semitones
+  const desiredVisual = moveFrets ? semitones : 0
+  const currentVisual = api.settings.notation.transpositionPitches?.[0] ?? 0
+  if (currentVisual !== desiredVisual) {
+    api.settings.notation.transpositionPitches = new Array(api.score.tracks.length).fill(desiredVisual)
+    api.updateSettings()
+    api.render() // renderFinished reaplicará la transposición de audio
+  }
+  applyPlayerTranspose(semitones)
 }
 function onSelectTrack(e: Event) {
   setTrack(Number((e.target as HTMLSelectElement).value))
